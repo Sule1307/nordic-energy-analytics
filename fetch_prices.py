@@ -19,3 +19,20 @@ prices = pd.DataFrame(response.json())
 print(prices[["time_start", "NOK_per_kWh"]].head())
 print(f"\nNumber of rows: {len(prices)}")
 print(f"Average price: {prices['NOK_per_kWh'].mean():.3f} NOK/kWh")
+
+
+# Plot the prices through the day
+import matplotlib.pyplot as plt
+
+times = pd.to_datetime(prices["time_start"], utc=True).dt.tz_convert("Europe/Oslo")
+positions = range(len(prices))
+
+plt.figure(figsize=(10, 5))
+plt.bar(positions, prices["NOK_per_kWh"])
+plt.xticks(positions, times.dt.strftime("%H"))
+plt.xlabel("Hour of day (Norwegian time)")
+plt.ylabel("Spot price (NOK/kWh)")
+plt.title(f"Spot prices in {AREA}, {today}")
+plt.tight_layout()
+plt.savefig("prices_today.png", dpi=150)
+plt.show()
