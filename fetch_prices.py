@@ -36,3 +36,17 @@ plt.title(f"Spot prices in {AREA}, {today}")
 plt.tight_layout()
 plt.savefig("prices_today.png", dpi=150)
 plt.show()
+
+
+# Find the cheapest block of consecutive hours
+HOURS = 4
+
+block_average = prices["NOK_per_kWh"].rolling(HOURS).mean()
+end = block_average.idxmin()  # last row of the cheapest block
+start = end - HOURS + 1
+
+print(f"\nCheapest {HOURS} hours: {times[start]:%H:%M} to "
+      f"{times[end] + pd.Timedelta(hours=1):%H:%M}")
+print(f"Average in this block: {block_average[end]:.3f} NOK/kWh")
+saving = 1 - block_average[end] / prices["NOK_per_kWh"].mean()
+print(f"Below the daily average: {saving:.0%}")
