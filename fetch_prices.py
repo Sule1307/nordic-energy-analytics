@@ -1,52 +1,79 @@
 from datetime import date
 
+import matplotlib.pyplot as plt
 import pandas as pd
 import requests
 
-AREA = "NO1"  # Eastern Norway, including Oslo
 
-today = date.today()
-url = (
-    "https://www.hvakosterstrommen.no/api/v1/prices/"
-    f"{today:%Y}/{today:%m-%d}_{AREA}.json"
-)
-
-response = requests.get(url, timeout=10)
-response.raise_for_status()  # stop with a clear error if the request fails
-
-prices = pd.DataFrame(response.json())
-
-print(prices[["time_start", "NOK_per_kWh"]].head())
-print(f"\nNumber of rows: {len(prices)}")
-print(f"Average price: {prices['NOK_per_kWh'].mean():.3f} NOK/kWh")
+def _hourly_times(prices):
+    times = pd.to_datetime(prices["time_start"], utc=True)
+    if times.diff().iloc[1:].ne(pd.Timedelta(hours=1)).any():
+        raise ValueError("Price rows must be exactly one hour apart")
+    return times.dt.tz_convert("Europe/Oslo")
 
 
-# Plot the prices through the day
-import matplotlib.pyplot as plt
+def fetch_prices(day, area):
+    url = (
+        "https://www.hvakosterstrommen.no/api/v1/prices/"
+        f"{day:%Y}/{day:%m-%d}_{area}.json"
+    )
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
 
-times = pd.to_datetime(prices["time_start"], utc=True).dt.tz_convert("Europe/Oslo")
-positions = range(len(prices))
-
-plt.figure(figsize=(10, 5))
-plt.bar(positions, prices["NOK_per_kWh"])
-plt.xticks(positions, times.dt.strftime("%H"))
-plt.xlabel("Hour of day (Norwegian time)")
-plt.ylabel("Spot price (NOK/kWh)")
-plt.title(f"Spot prices in {AREA}, {today}")
-plt.tight_layout()
-plt.savefig("prices_today.png", dpi=150)
-plt.show()
+    prices = pd.DataFrame(response.json())
+    _hourly_times(prices)
+    return prices
 
 
-# Find the cheapest block of consecutive hours
-HOURS = 4
+def find_cheapest_block(prices, hours):
+    if hours <= 0 or hours > len(prices):
+        raise ValueError("hours must be between 1 and the number of price rows")
 
-block_average = prices["NOK_per_kWh"].rolling(HOURS).mean()
-end = block_average.idxmin()  # last row of the cheapest block
-start = end - HOURS + 1
+    times = _hourly_times(prices)
+    averages = prices["NOK_per_kWh"].reset_index(drop=True).rolling(hours).mean()
+    end_position = int(averages.idxmin())
+    start_position = end_position - hours + 1
 
-print(f"\nCheapest {HOURS} hours: {times[start]:%H:%M} to "
-      f"{times[end] + pd.Timedelta(hours=1):%H:%M}")
-print(f"Average in this block: {block_average[end]:.3f} NOK/kWh")
-saving = 1 - block_average[end] / prices["NOK_per_kWh"].mean()
-print(f"Below the daily average: {saving:.0%}")
+    return (
+        times.iloc[start_position],
+        times.iloc[end_position] + pd.Timedelta(hours=1),
+        averages.iloc[end_position],
+    )
+
+
+def plot_prices(prices, day, area):
+    times = _hourly_times(prices)
+    positions = range(len(prices))
+
+    plt.figure(figsize=(10, 5))
+    plt.bar(positions, prices["NOK_per_kWh"])
+    plt.xticks(positions, times.dt.strftime("%H"))
+    plt.xlabel("Hour of day (Norwegian time)")
+    plt.ylabel("Spot price (NOK/kWh)")
+    plt.title(f"Spot prices in {area}, {day}")
+    plt.tight_layout()
+    plt.savefig("prices_today.png", dpi=150)
+    plt.show()
+
+
+def main():
+    today = date.today()
+    area = "NO1"
+    hours = 4
+    prices = fetch_prices(today, area)
+
+    print(prices[["time_start", "NOK_per_kWh"]].head())
+    print(f"\nNumber of rows: {len(prices)}")
+    print(f"Average price: {prices['NOK_per_kWh'].mean():.3f} NOK/kWh")
+
+    plot_prices(prices, today, area)
+
+    start, end, average = find_cheapest_block(prices, hours)
+    print(f"\nCheapest {hours} hours: {start:%H:%M} to {end:%H:%M}")
+    print(f"Average in this block: {average:.3f} NOK/kWh")
+    saving = 1 - average / prices["NOK_per_kWh"].mean()
+    print(f"Below the daily average: {saving:.0%}")
+
+
+if __name__ == "__main__":
+    main()
