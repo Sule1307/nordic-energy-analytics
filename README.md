@@ -59,8 +59,21 @@ may affect both consumption and prices.
 
 ![Consumption and price by hour](consumption_vs_price.png)
 
+## Findings: household consumption and temperature, NO1
+
+Based on 89 days, 6 September to 3 December 2026:
+
+- Daily household consumption was strongly linked to temperature at
+  Blindern (correlation -0.967, R squared 0.935)
+- Consumption rose by about 2.29 GWh per day for each degree colder
+
+One weather station represents a large area, and the relationship may
+differ in other seasons.
+
+![Consumption vs temperature](consumption_vs_temperature.png)
 ## Data and limitations
 
 Price data from [Hva koster strømmen](https://www.hvakosterstrommen.no).
+Consumption data from Elhub and weather data from MET Norway (Frost).
 The results are based on spot prices only. Grid fees and other charges
 on an electricity bill are not included.
