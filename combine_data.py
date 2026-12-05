@@ -24,7 +24,18 @@ def main():
     print(f"Simple average price: {simple:.3f} NOK/kWh")
     print(f"Consumption-weighted price: {weighted:.3f} NOK/kWh")
     print(f"Difference: {weighted / simple - 1:.1%}")
+    data["date"] = data["time"].dt.tz_convert("Europe/Oslo").dt.date
+    data["cost"] = data["NOK_per_kWh"] * data["quantityKwh"]
+    daily = data.groupby("date").agg(
+        simple=("NOK_per_kWh", "mean"),
+        cost=("cost", "sum"),
+        usage=("quantityKwh", "sum"),
+    )
+    daily_difference = daily["cost"] / daily["usage"] / daily["simple"] - 1
 
+    print(f"Days analysed: {len(daily)}")
+    print(f"Average within-day difference: {daily_difference.mean():.1%}")
+    print(f"Days with a positive difference: {(daily_difference > 0).sum()}")
     by_hour = data.groupby("hour")[["quantityKwh", "NOK_per_kWh"]].mean()
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(10, 8), sharex=True)
     top.bar(by_hour.index, by_hour["quantityKwh"] / 1000)

@@ -43,6 +43,22 @@ seasons or price areas.
 
 ![Price patterns](price_patterns.png)
 
+## Findings: household consumption and prices, NO1
+
+Based on 89 days, 6 September to 3 December 2026:
+
+- Weighted by household consumption, the average spot price was 7.1%
+  higher than the simple average (1.772 vs. 1.655 NOK/kWh)
+- Within each day, the difference averaged only 1.0%, but was positive
+  on 79 of 89 days
+- Most of the overall difference therefore comes from higher consumption
+  on more expensive days, not from the time of use within a day
+
+This does not show how households respond to prices. Season and weather
+may affect both consumption and prices.
+
+![Consumption and price by hour](consumption_vs_price.png)
+
 ## Data and limitations
 
 Price data from [Hva koster strømmen](https://www.hvakosterstrommen.no).
