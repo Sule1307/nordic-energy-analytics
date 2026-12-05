@@ -1,3 +1,5 @@
+import argparse
+
 from datetime import date
 
 import matplotlib.pyplot as plt
@@ -52,14 +54,19 @@ def plot_prices(prices, day, area):
     plt.ylabel("Spot price (NOK/kWh)")
     plt.title(f"Spot prices in {area}, {day}")
     plt.tight_layout()
-    plt.savefig("prices_today.png", dpi=150)
+    plt.savefig(f"prices_{area}_{day}.png", dpi=150)
     plt.show()
 
 
 def main():
-    today = date.today()
-    area = "NO1"
-    hours = 4
+    parser = argparse.ArgumentParser(description="Analyse spot prices")
+    parser.add_argument("--date", type=date.fromisoformat, default=date.today())
+    parser.add_argument("--area", default="NO1",
+                        choices=["NO1", "NO2", "NO3", "NO4", "NO5"])
+    parser.add_argument("--hours", type=int, default=4)
+    args = parser.parse_args()
+
+    today, area, hours = args.date, args.area, args.hours
     prices = fetch_prices(today, area)
 
     print(prices[["time_start", "NOK_per_kWh"]].head())
