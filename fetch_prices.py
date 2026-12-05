@@ -1,6 +1,7 @@
 import argparse
 
 from datetime import date
+from dbm import error
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -67,7 +68,14 @@ def main():
     args = parser.parse_args()
 
     today, area, hours = args.date, args.area, args.hours
-    prices = fetch_prices(today, area)
+    try:
+        prices = fetch_prices(today, area)
+    except requests.HTTPError as error:
+        if error.response.status_code != 404:
+            raise  # show other errors as before
+        print(f"No prices found for {area} on {today}. "
+              "They may not be published yet.")
+        return
 
     print(prices[["time_start", "NOK_per_kWh"]].head())
     print(f"\nNumber of rows: {len(prices)}")
